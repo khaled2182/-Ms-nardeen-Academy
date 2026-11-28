@@ -241,7 +241,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 src={resolvedAppIcon}
                 alt={t(lang, 'brandName')}
                 referrerPolicy="no-referrer"
-                className="w-12 h-12 rounded-2xl object-cover border border-sky-200 dark:border-sky-800 shadow-sm shrink-0"
+                className="w-12 h-12 rounded-xl object-contain drop-shadow-sm shrink-0"
               />
               <div>
                 <p className="font-bold text-sm text-slate-900 dark:text-white">

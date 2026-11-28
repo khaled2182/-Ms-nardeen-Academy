@@ -748,7 +748,7 @@ function AcademyApp() {
               src={customAppIconUrl || ASSET_IMAGES.appIcon}
               alt={t(lang, 'brandName')}
               referrerPolicy="no-referrer"
-              className="w-10 h-10 rounded-xl object-cover border border-sky-200/80 dark:border-sky-800 shadow-sm shrink-0"
+              className="w-10 h-10 rounded-lg object-contain drop-shadow-sm shrink-0"
             />
             <div className="min-w-0">
               <span className="text-lg font-bold tracking-tight text-sky-700 dark:text-sky-300 block truncate">
@@ -870,7 +870,7 @@ function AcademyApp() {
             src={customAppIconUrl || ASSET_IMAGES.appIcon}
             alt={t(lang, 'brandName')}
             referrerPolicy="no-referrer"
-            className="w-8 h-8 rounded-lg object-cover border border-sky-200/80 dark:border-sky-800 shrink-0"
+            className="w-8 h-8 rounded-lg object-contain drop-shadow-sm shrink-0"
           />
           <span className="text-sm sm:text-base font-bold text-sky-700 dark:text-sky-300 truncate">
             {t(lang, 'brandName')}

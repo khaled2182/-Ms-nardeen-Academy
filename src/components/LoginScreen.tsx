@@ -63,7 +63,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             src={appIconUrl || ASSET_IMAGES.appIcon}
             alt={t(lang, 'brandName')}
             referrerPolicy="no-referrer"
-            className="w-10 h-10 rounded-xl object-cover border border-sky-200/80 dark:border-sky-800 shadow-sm shrink-0"
+            className="w-10 h-10 rounded-lg object-contain drop-shadow-sm shrink-0"
           />
           <span className="text-lg sm:text-xl font-bold tracking-tight text-sky-700 dark:text-sky-300 truncate">
             {t(lang, 'brandName')}
