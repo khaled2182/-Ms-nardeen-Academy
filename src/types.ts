@@ -26,6 +26,18 @@ export interface TeacherInvite {
   updatedAt?: unknown;
 }
 
+export interface StudentCode {
+  id: string;
+  code: string;
+  label: string;
+  maxUses: number;
+  usedCount: number;
+  isActive: boolean;
+  createdBy: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export type AppTab =
   | 'home'
   | 'lessons'
@@ -80,6 +92,7 @@ export interface StudentProfile {
   completedLessonsCount: number;
   badges: string[];
   lastTxId?: string;
+  accessCodeUsed?: string;
   isActive: boolean;
   createdAt?: unknown;
   updatedAt?: unknown;

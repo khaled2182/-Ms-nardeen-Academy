@@ -77,6 +77,7 @@ import {
   PointTransaction,
   RedemptionRequest,
   RewardItem,
+  StudentCode,
   StudentProfile,
   TaskSubmission,
   TeacherInvite,
@@ -120,6 +121,7 @@ function AcademyApp() {
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [teacherInvites, setTeacherInvites] = useState<TeacherInvite[]>([]);
   const [teacherProfiles, setTeacherProfiles] = useState<TeacherProfile[]>([]);
+  const [studentCodes, setStudentCodes] = useState<StudentCode[]>([]);
 
   // Selected modal items
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
@@ -219,6 +221,7 @@ function AcademyApp() {
         setNotifications([]);
         setTeacherInvites([]);
         setTeacherProfiles([]);
+        setStudentCodes([]);
         initialNotifsLoadedRef.current = false;
         seenNotifIdsRef.current = new Set();
         setAuthReady(true);
@@ -487,6 +490,17 @@ function AcademyApp() {
         )
       );
 
+      unsubscribers.push(
+        onSnapshot(
+          collection(db, 'student_codes'),
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as StudentCode));
+            setStudentCodes(sortByCreatedDesc(list));
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'student_codes')
+        )
+      );
+
       const isBootstrapEmail =
         (user.email || '').trim().toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
       if (!isBootstrapEmail) {
@@ -523,6 +537,20 @@ function AcademyApp() {
           )
         );
       }
+    } else {
+      unsubscribers.push(
+        onSnapshot(
+          doc(db, 'students', user.uid),
+          (snap) => {
+            if (!snap.exists() && !snap.metadata.hasPendingWrites) {
+              setNeedsOnboarding(true);
+            }
+          },
+          () => {
+            // Ignore transient listener errors; primary collection listeners handle error reporting
+          }
+        )
+      );
     }
 
     return () => {
@@ -697,8 +725,8 @@ function AcademyApp() {
         lang={lang}
         defaultName={user.displayName || ''}
         defaultPhotoURL={pendingPhotoURL || user.photoURL || TRANSPARENT_AVATAR_PRESETS[0].url}
-        onComplete={async (displayName, photoURL) => {
-          await completeStudentRegistration(user, displayName, photoURL);
+        onComplete={async (displayName, photoURL, accessCode) => {
+          await completeStudentRegistration(user, displayName, photoURL, accessCode);
           setPendingPhotoURL('');
           setNeedsOnboarding(false);
           celebrateAchievement(false);
@@ -928,6 +956,7 @@ function AcademyApp() {
                 notifications={notifications}
                 teacherInvites={teacherInvites}
                 teacherProfiles={teacherProfiles}
+                studentCodes={studentCodes}
                 requestedTab={requestedTeacherTab}
                 onClearRequestedTab={() => setRequestedTeacherTab(null)}
                 onNotifyToast={showToast}
@@ -1224,6 +1253,7 @@ function AcademyApp() {
                 setSelectedLesson(null);
                 setSelectedTask(null);
                 setTeacherPreviewStudentMode(false);
+                setStudentCodes([]);
               }}
               onMarkNotificationRead={async (notifId) => {
                 if (!user) return;

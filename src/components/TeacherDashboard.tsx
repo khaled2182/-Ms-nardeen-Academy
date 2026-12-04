@@ -3,14 +3,19 @@ import {
   Award,
   Bell,
   BookOpen,
+  Check,
   CheckCircle2,
   ClipboardList,
+  Copy,
   Edit3,
   Gift,
   History,
+  KeyRound,
   Mail,
   Megaphone,
   Plus,
+  Power,
+  RefreshCw,
   RotateCcw,
   Send,
   ShieldCheck,
@@ -36,9 +41,11 @@ import {
 import { t } from '../lib/i18n';
 import {
   addTeacherInvite,
+  createBatchStudentAccessCodes,
   createOrUpdateLesson,
   createOrUpdateReward,
   createOrUpdateTask,
+  createStudentAccessCode,
   deleteAllStudentProfiles,
   deleteLesson,
   deleteNote,
@@ -46,10 +53,13 @@ import {
   deletePointTransaction,
   deleteRedemptionRequest,
   deleteReward,
+  deleteStudentAccessCode,
   deleteStudentProfile,
   deleteTask,
   deleteTaskSubmission,
+  generateRandomStudentCode,
   gradeHomeworkSubmission,
+  normalizeStudentCode,
   publishNoteOrAnnouncement,
   removeLegacyTeacherDoc,
   removeTeacherAccount,
@@ -60,6 +70,7 @@ import {
   teacherAdjustStudentPoints,
   teacherCreateStudentProfile,
   teacherUpdateStudentProfile,
+  toggleStudentCodeActive,
   updateTeacherAccount,
 } from '../services/academyService';
 import {
@@ -72,6 +83,7 @@ import {
   QuizQuestion,
   RedemptionRequest,
   RewardItem,
+  StudentCode,
   StudentProfile,
   TaskSubmission,
   TeacherInvite,
@@ -95,6 +107,7 @@ interface TeacherDashboardProps {
   notifications: AcademyNotification[];
   teacherInvites: TeacherInvite[];
   teacherProfiles: TeacherProfile[];
+  studentCodes: StudentCode[];
   requestedTab?: TeacherTab | null;
   onClearRequestedTab?: () => void;
   onNotifyToast: (type: 'success' | 'error', message: string) => void;
@@ -103,6 +116,7 @@ interface TeacherDashboardProps {
 export type TeacherTab =
   | 'overview'
   | 'students'
+  | 'codes'
   | 'lessons'
   | 'tasks'
   | 'notes'
@@ -125,6 +139,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   notifications,
   teacherInvites,
   teacherProfiles,
+  studentCodes,
   requestedTab,
   onClearRequestedTab,
   onNotifyToast,
@@ -159,6 +174,17 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   });
   const [confirmDeleteInvite, setConfirmDeleteInvite] = useState<TeacherInvite | null>(null);
   const [confirmDeleteLegacyTeacher, setConfirmDeleteLegacyTeacher] = useState<TeacherProfile | null>(null);
+
+  // Student Access Codes state
+  const [codeForm, setCodeForm] = useState({
+    code: generateRandomStudentCode(),
+    label: '',
+    maxUses: 1,
+  });
+  const [batchCodeCount, setBatchCodeCount] = useState(5);
+  const [batchCodePrefix, setBatchCodePrefix] = useState('');
+  const [codeFilter, setCodeFilter] = useState<'all' | 'available' | 'used'>('all');
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
 
   // Student modals
   const [studentSearch, setStudentSearch] = useState('');
@@ -337,9 +363,56 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
     }
   };
 
+  const availableStudentCodesCount = useMemo(
+    () => studentCodes.filter((c) => c.isActive && c.usedCount < c.maxUses).length,
+    [studentCodes]
+  );
+
+  const filteredStudentCodes = useMemo(() => {
+    if (codeFilter === 'available') {
+      return studentCodes.filter((c) => c.isActive && c.usedCount < c.maxUses);
+    }
+    if (codeFilter === 'used') {
+      return studentCodes.filter((c) => c.usedCount >= c.maxUses || !c.isActive);
+    }
+    return studentCodes;
+  }, [studentCodes, codeFilter]);
+
+  const copyCodeText = async (code: string, withMessage = false) => {
+    const appOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+    const text = withMessage
+      ? lang === 'ar'
+        ? `مرحبًا بك في ${t(lang, 'brandName')}!\nكود تفعيل تسجيل الطالب الخاص بك هو: ${code}\nرابط الدخول: ${appOrigin}`
+        : `Welcome to ${t(lang, 'brandName')}!\nYour student registration code is: ${code}\nSign in at: ${appOrigin}`
+      : code;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCodeId(code);
+      setTimeout(() => setCopiedCodeId((prev) => (prev === code ? null : prev)), 2000);
+      onNotifyToast(
+        'success',
+        withMessage
+          ? lang === 'ar'
+            ? 'تم نسخ رسالة الترحيب بالكود!'
+            : 'Invite message with code copied!'
+          : lang === 'ar'
+          ? `تم نسخ الكود: ${code}`
+          : `Copied code: ${code}`
+      );
+    } catch {
+      onNotifyToast('error', lang === 'ar' ? 'تعذر النسخ التلقائي' : 'Could not copy to clipboard');
+    }
+  };
+
   const tabs: { id: TeacherTab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: 'overview', label: t(lang, 'tTabOverview'), icon: <Trophy className="w-4 h-4" /> },
     { id: 'students', label: t(lang, 'tTabStudents'), icon: <Users className="w-4 h-4" /> },
+    {
+      id: 'codes',
+      label: t(lang, 'tTabCodes'),
+      icon: <KeyRound className="w-4 h-4" />,
+      badge: availableStudentCodesCount > 0 ? availableStudentCodesCount : undefined,
+    },
     { id: 'lessons', label: t(lang, 'tTabLessons'), icon: <BookOpen className="w-4 h-4" /> },
     {
       id: 'tasks',
@@ -595,6 +668,14 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                   <span>{lang === 'ar' ? 'إزالة جميع ملفات الطلاب' : 'Remove All Students'}</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setActiveTab('codes')}
+                className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 text-xs sm:text-sm font-semibold flex items-center gap-1.5"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>{lang === 'ar' ? 'إنشاء كود طالب' : 'Student Codes'}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowAddStudentModal(true)}
@@ -1827,6 +1908,372 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 </div>
               </div>
             )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB: STUDENT ACCESS CODES */}
+      {activeTab === 'codes' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left column: Single & Batch Code Generator */}
+          <section className="lg:col-span-5 space-y-4">
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-sky-100 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                    {lang === 'ar' ? 'إنشاء كود تسجيل طالب' : 'Create Student Access Code'}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {lang === 'ar'
+                      ? 'لا يستطيع أي شخص تسجيل الدخول كطالب جديد إلا بعد إدخال كود فعال.'
+                      : 'Only students with an active code can complete sign-up.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    {lang === 'ar' ? 'الكود (أحرف إنجليزية وأرقام)' : 'Access Code'}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      dir="ltr"
+                      maxLength={32}
+                      value={codeForm.code}
+                      onChange={(e) =>
+                        setCodeForm({ ...codeForm, code: normalizeStudentCode(e.target.value) })
+                      }
+                      placeholder="NRD-7K4M"
+                      className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-sm font-bold tracking-wider uppercase"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCodeForm({ ...codeForm, code: generateRandomStudentCode() })
+                      }
+                      className="min-h-[44px] px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 shrink-0"
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                      <span>{lang === 'ar' ? 'عشوائي' : 'Generate'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    {lang === 'ar'
+                      ? 'اسم الطالب أو ملاحظة (اختياري)'
+                      : 'Student Name / Note (Optional)'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={codeForm.label}
+                    onChange={(e) => setCodeForm({ ...codeForm, label: e.target.value })}
+                    placeholder={
+                      lang === 'ar' ? 'مثال: سارة أحمد أو مجموعة 1' : 'e.g. Sara Ahmed or Group 1'
+                    }
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    {lang === 'ar' ? 'عدد مرات الاستخدام المسموح' : 'Allowed Uses'}
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCodeForm({ ...codeForm, maxUses: 1 })}
+                      className={`min-h-[42px] px-3 rounded-xl text-xs font-bold border transition-colors ${
+                        codeForm.maxUses === 1
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      {lang === 'ar' ? 'طالب واحد (مرة واحدة)' : 'Single Student (1)'}
+                    </button>
+                    <input
+                      type="number"
+                      min={1}
+                      max={500}
+                      value={codeForm.maxUses}
+                      onChange={(e) =>
+                        setCodeForm({
+                          ...codeForm,
+                          maxUses: Math.max(1, Math.min(500, Number(e.target.value) || 1)),
+                        })
+                      }
+                      className="min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busy || codeForm.code.trim().length < 4}
+                  onClick={() =>
+                    runAction(async () => {
+                      const created = await createStudentAccessCode(teacherUid, codeForm);
+                      setCodeForm({
+                        code: generateRandomStudentCode(),
+                        label: '',
+                        maxUses: 1,
+                      });
+                      try {
+                        await navigator.clipboard.writeText(created.code);
+                      } catch {
+                        // Ignore clipboard permission errors
+                      }
+                    }, lang === 'ar' ? 'تم إنشاء الكود بنجاح' : 'Access code created')
+                  }
+                  className="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{lang === 'ar' ? 'إنشاء وحفظ الكود' : 'Create & Save Code'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Batch Code Generator */}
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 space-y-3">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                {lang === 'ar' ? 'توليد عدة أكواد دفعة واحدة' : 'Generate Multiple Codes at Once'}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {lang === 'ar'
+                  ? 'أنشئي مجموعة أكواد جاهزة (استخدام واحد لكل طالب) لتوزيعها على طلاب الفصل.'
+                  : 'Quickly generate single-use codes for an entire class.'}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                <select
+                  value={batchCodeCount}
+                  onChange={(e) => setBatchCodeCount(Number(e.target.value))}
+                  className="min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                >
+                  <option value={3}>{lang === 'ar' ? '3 أكواد' : '3 codes'}</option>
+                  <option value={5}>{lang === 'ar' ? '5 أكواد' : '5 codes'}</option>
+                  <option value={10}>{lang === 'ar' ? '10 أكواد' : '10 codes'}</option>
+                  <option value={15}>{lang === 'ar' ? '15 كود' : '15 codes'}</option>
+                </select>
+                <input
+                  type="text"
+                  maxLength={50}
+                  value={batchCodePrefix}
+                  onChange={(e) => setBatchCodePrefix(e.target.value)}
+                  placeholder={lang === 'ar' ? 'اسم المجموعة (اختياري)' : 'Group label (opt)'}
+                  className="col-span-2 min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  runAction(async () => {
+                    await createBatchStudentAccessCodes(teacherUid, batchCodeCount, batchCodePrefix, 1);
+                    setBatchCodePrefix('');
+                  }, lang === 'ar' ? `تم إنشاء ${batchCodeCount} أكواد بنجاح` : `Generated ${batchCodeCount} codes`)
+                }
+                className="w-full min-h-[42px] px-4 py-2 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>
+                  {lang === 'ar' ? `توليد ${batchCodeCount} أكواد الآن` : `Generate ${batchCodeCount} Codes`}
+                </span>
+              </button>
+            </div>
+          </section>
+
+          {/* Right column: Codes List */}
+          <section className="lg:col-span-7">
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                    {lang === 'ar' ? 'سجل أكواد الطلاب' : 'Student Access Codes List'}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    {lang === 'ar'
+                      ? `الإجمالي: ${studentCodes.length} · المتاح: ${availableStudentCodesCount}`
+                      : `Total: ${studentCodes.length} · Available: ${availableStudentCodesCount}`}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl self-start sm:self-auto">
+                  {(
+                    [
+                      { id: 'all', label: lang === 'ar' ? 'الكل' : 'All' },
+                      { id: 'available', label: lang === 'ar' ? 'متاح' : 'Available' },
+                      { id: 'used', label: lang === 'ar' ? 'مستخدم/معطل' : 'Used/Off' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setCodeFilter(f.id)}
+                      className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                        codeFilter === f.id
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredStudentCodes.length === 0 ? (
+                <EmptyState
+                  icon={<KeyRound className="w-7 h-7" />}
+                  title={
+                    lang === 'ar'
+                      ? 'لا توجد أكواد في هذا القسم بعد'
+                      : 'No student access codes yet'
+                  }
+                  description={
+                    lang === 'ar'
+                      ? 'أنشئي كودًا من النموذج المجاور وأرسليه للطالب ليتمكن من التسجيل.'
+                      : 'Create an access code using the form and share it with your student.'
+                  }
+                />
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredStudentCodes.map((item) => {
+                    const exhausted = item.usedCount >= item.maxUses;
+                    const available = item.isActive && !exhausted;
+                    const isCopied = copiedCodeId === item.code;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              dir="ltr"
+                              className="font-mono text-base font-bold tracking-wider text-slate-900 dark:text-white select-all"
+                            >
+                              {item.code}
+                            </span>
+                            <span className="text-xs text-slate-400">·</span>
+                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                              {lang === 'ar'
+                                ? `الاستخدام: ${item.usedCount} / ${item.maxUses}`
+                                : `Uses: ${item.usedCount} / ${item.maxUses}`}
+                            </span>
+                            <span className="text-xs text-slate-400">·</span>
+                            <span
+                              className={`text-xs font-bold ${
+                                available
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : exhausted
+                                  ? 'text-slate-500 dark:text-slate-400'
+                                  : 'text-amber-600 dark:text-amber-400'
+                              }`}
+                            >
+                              {available
+                                ? lang === 'ar'
+                                  ? 'متاح'
+                                  : 'Available'
+                                : exhausted
+                                ? lang === 'ar'
+                                  ? 'مكتمل الاستخدام'
+                                  : 'Used Up'
+                                : lang === 'ar'
+                                ? 'معطّل'
+                                : 'Disabled'}
+                            </span>
+                          </div>
+                          {item.label && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                              {item.label}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => copyCodeText(item.code, false)}
+                            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center gap-1.5"
+                          >
+                            {isCopied ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                            <span>{lang === 'ar' ? 'نسخ الكود' : 'Copy'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => copyCodeText(item.code, true)}
+                            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-1.5"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>{lang === 'ar' ? 'نسخ رسالة الدعوة' : 'Copy Invite'}</span>
+                          </button>
+
+                          {!exhausted && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                runAction(
+                                  () => toggleStudentCodeActive(item.id, !item.isActive),
+                                  item.isActive
+                                    ? lang === 'ar'
+                                      ? 'تم تعطيل الكود'
+                                      : 'Code disabled'
+                                    : lang === 'ar'
+                                    ? 'تم تفعيل الكود'
+                                    : 'Code enabled'
+                                )
+                              }
+                              className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1"
+                              title={item.isActive ? 'Disable' : 'Enable'}
+                            >
+                              <Power className="w-3.5 h-3.5" />
+                              <span>
+                                {item.isActive
+                                  ? lang === 'ar'
+                                    ? 'تعطيل'
+                                    : 'Disable'
+                                  : lang === 'ar'
+                                  ? 'تفعيل'
+                                  : 'Enable'}
+                              </span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              runAction(
+                                () => deleteStudentAccessCode(item.id),
+                                lang === 'ar' ? 'تم حذف الكود' : 'Code deleted'
+                              )
+                            }
+                            className="min-h-[36px] min-w-[36px] rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center"
+                            aria-label={t(lang, 'deleteLabel')}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </section>
         </div>
       )}

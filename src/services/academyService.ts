@@ -36,6 +36,7 @@ import {
   QuizQuestion,
   RedemptionRequest,
   RewardItem,
+  StudentCode,
   StudentProfile,
   TaskSubmission,
   TeacherInvite,
@@ -212,13 +213,61 @@ export async function bootstrapUserSession(user: User): Promise<{
   }
 }
 
+export function normalizeStudentCode(raw: string): string {
+  return raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+}
+
+export function generateRandomStudentCode(prefix = 'NRD'): string {
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let body = '';
+  for (let i = 0; i < 5; i++) {
+    body += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  const cleanPrefix = normalizeStudentCode(prefix).slice(0, 8) || 'NRD';
+  return `${cleanPrefix}-${body}`;
+}
+
+export async function verifyStudentAccessCode(rawCode: string): Promise<StudentCode> {
+  const code = normalizeStudentCode(rawCode);
+  if (code.length < 4 || code.length > 32 || !/^[A-Z0-9_-]+$/.test(code)) {
+    throw new Error('INVALID_CODE_FORMAT');
+  }
+
+  const codeRef = doc(db, 'student_codes', code);
+  try {
+    const snap = await withOfflineRetry(() => getDoc(codeRef), 1);
+    if (!snap.exists()) {
+      throw new Error('CODE_NOT_FOUND');
+    }
+    const data = snap.data() as Omit<StudentCode, 'id'>;
+    if (!data.isActive) {
+      throw new Error('CODE_DISABLED');
+    }
+    if (data.usedCount >= data.maxUses) {
+      throw new Error('CODE_EXHAUSTED');
+    }
+    return { id: snap.id, ...data };
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      ['INVALID_CODE_FORMAT', 'CODE_NOT_FOUND', 'CODE_DISABLED', 'CODE_EXHAUSTED'].includes(error.message)
+    ) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.GET, `student_codes/${code}`);
+  }
+}
+
 export async function completeStudentRegistration(
   user: User,
   displayName: string,
-  photoURL: string
+  photoURL: string,
+  rawAccessCode: string
 ): Promise<StudentProfile> {
   const uid = user.uid;
+  const codeRecord = await verifyStudentAccessCode(rawAccessCode);
   const studentRef = doc(db, 'students', uid);
+  const codeRef = doc(db, 'student_codes', codeRecord.code);
   const fallbackAvatar =
     TRANSPARENT_AVATAR_PRESETS[uid.charCodeAt(0) % TRANSPARENT_AVATAR_PRESETS.length].url;
 
@@ -235,13 +284,21 @@ export async function completeStudentRegistration(
     monthKey: getMonthKey(),
     completedLessonsCount: 0,
     badges: [],
+    accessCodeUsed: codeRecord.code,
     isActive: true,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
 
+  const batch = writeBatch(db);
+  batch.update(codeRef, {
+    usedCount: codeRecord.usedCount + 1,
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(studentRef, newStudent);
+
   try {
-    await setDoc(studentRef, newStudent);
+    await withOfflineRetry(() => batch.commit(), 1);
     return newStudent;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `students/${uid}`);
@@ -1389,6 +1446,7 @@ export async function resetAllAcademyDataAndAccounts(): Promise<void> {
     'lessons',
     'tasks',
     'rewards',
+    'student_codes',
     'students',
     'teacher_invites',
     'teachers',
@@ -1576,4 +1634,116 @@ export async function removeLegacyTeacherDoc(teacherUid: string): Promise<void> 
     // Best-effort role sync
   }
 }
+
+// ==========================================
+// STUDENT ACCESS CODES MANAGEMENT
+// ==========================================
+
+export async function createStudentAccessCode(
+  teacherUid: string,
+  data: {
+    code?: string;
+    label?: string;
+    maxUses?: number;
+  }
+): Promise<StudentCode> {
+  const normalizedCode = normalizeStudentCode(data.code || '') || generateRandomStudentCode();
+  if (normalizedCode.length < 4 || normalizedCode.length > 32 || !/^[A-Z0-9_-]+$/.test(normalizedCode)) {
+    throw new Error('Access code must be 4-32 English letters, numbers, "-" or "_".');
+  }
+
+  const maxUses = Math.max(1, Math.min(500, Math.round(data.maxUses ?? 1)));
+  const label = clampStr(data.label || '', 80);
+  const codeRef = doc(db, 'student_codes', normalizedCode);
+
+  try {
+    const existing = await getDoc(codeRef);
+    if (existing.exists()) {
+      throw new Error('This access code already exists. Please choose or generate another code.');
+    }
+
+    const payload: Omit<StudentCode, 'id'> = {
+      code: normalizedCode,
+      label,
+      maxUses,
+      usedCount: 0,
+      isActive: true,
+      createdBy: teacherUid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    await setDoc(codeRef, payload);
+    return { id: normalizedCode, ...payload };
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('already exists')) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.CREATE, `student_codes/${normalizedCode}`);
+  }
+}
+
+export async function createBatchStudentAccessCodes(
+  teacherUid: string,
+  count: number,
+  labelPrefix = '',
+  maxUses = 1
+): Promise<StudentCode[]> {
+  const safeCount = Math.max(1, Math.min(20, Math.round(count)));
+  const safeMaxUses = Math.max(1, Math.min(500, Math.round(maxUses)));
+  const created: StudentCode[] = [];
+  const seen = new Set<string>();
+  const batch = writeBatch(db);
+
+  for (let i = 0; i < safeCount; i++) {
+    let candidate = generateRandomStudentCode();
+    let guard = 0;
+    while (seen.has(candidate) && guard < 10) {
+      candidate = generateRandomStudentCode();
+      guard++;
+    }
+    seen.add(candidate);
+    const label = labelPrefix.trim()
+      ? clampStr(`${labelPrefix.trim()} #${i + 1}`, 80)
+      : '';
+    const item: Omit<StudentCode, 'id'> = {
+      code: candidate,
+      label,
+      maxUses: safeMaxUses,
+      usedCount: 0,
+      isActive: true,
+      createdBy: teacherUid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    batch.set(doc(db, 'student_codes', candidate), item);
+    created.push({ id: candidate, ...item });
+  }
+
+  try {
+    await batch.commit();
+    return created;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'student_codes');
+  }
+}
+
+export async function toggleStudentCodeActive(codeId: string, isActive: boolean): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'student_codes', codeId), {
+      isActive,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `student_codes/${codeId}`);
+  }
+}
+
+export async function deleteStudentAccessCode(codeId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'student_codes', codeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `student_codes/${codeId}`);
+  }
+}
+
 
