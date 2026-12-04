@@ -179,60 +179,6 @@ export const StudentOnboardingScreen: React.FC<StudentOnboardingScreenProps> = (
           </button>
         </div>
 
-        {/* Access Code Status Bar */}
-        <div
-          className={`rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 ${
-            verifiedCode
-              ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70'
-              : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/70'
-          }`}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <ShieldCheck
-              className={`w-5 h-5 shrink-0 ${
-                verifiedCode
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-amber-600 dark:text-amber-400'
-              }`}
-            />
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                {verifiedCode
-                  ? lang === 'ar'
-                    ? 'تم التحقق من كود الطالب بنجاح'
-                    : 'Student Access Code Verified'
-                  : lang === 'ar'
-                  ? 'مطلوب إدخال كود المعلمة'
-                  : 'Teacher Access Code Required'}
-              </p>
-              {verifiedCode && (
-                <p
-                  dir="ltr"
-                  className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 tabular-nums"
-                >
-                  {verifiedCode}
-                </p>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setCodeError(null);
-              setShowCodeModal(true);
-            }}
-            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-sky-700 dark:text-sky-300 shrink-0"
-          >
-            {verifiedCode
-              ? lang === 'ar'
-                ? 'تغيير الكود'
-                : 'Change Code'
-              : lang === 'ar'
-              ? 'إدخال الكود'
-              : 'Enter Code'}
-          </button>
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Gallery Photo Upload Stage */}
           <div className="rounded-3xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60 p-5 flex flex-col items-center text-center gap-4">
