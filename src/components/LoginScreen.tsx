@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   Award,
-  ChevronLeft,
-  ChevronRight,
   Globe,
   ImagePlus,
   Moon,
+  Phone,
   PlayCircle,
   Sun,
   Trophy,
@@ -14,7 +15,7 @@ import {
 import { ASSET_IMAGES, compressTransparentImageFile } from '../lib/gamification';
 import { t } from '../lib/i18n';
 import { Language, ThemeMode } from '../types';
-import { ContactSupportSection } from './SharedUI';
+import { WhatsAppIcon } from './SharedUI';
 
 interface LoginScreenProps {
   lang: Language;
@@ -28,112 +29,6 @@ interface LoginScreenProps {
   onToggleTheme: () => void;
   onSignIn: () => void;
 }
-
-const AcademyBookCapGraphic: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg
-    viewBox="0 0 180 180"
-    fill="none"
-    aria-hidden="true"
-    className={className}
-  >
-    <defs>
-      <radialGradient id="academyGlow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.48" />
-        <stop offset="65%" stopColor="#3B82F6" stopOpacity="0.18" />
-        <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
-      </radialGradient>
-      <linearGradient id="bookCover" x1="44" y1="54" x2="132" y2="150" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#2563EB" />
-        <stop offset="100%" stopColor="#1E3A8A" />
-      </linearGradient>
-      <linearGradient id="capTop" x1="42" y1="22" x2="138" y2="68" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#475569" />
-        <stop offset="100%" stopColor="#1E293B" />
-      </linearGradient>
-    </defs>
-
-    <circle cx="95" cy="92" r="76" fill="url(#academyGlow)" />
-
-    {/* Subtle accent lines */}
-    <path d="M24 54L36 60" stroke="#FACC15" strokeWidth="3.5" strokeLinecap="round" />
-    <path d="M20 71L34 73" stroke="#FACC15" strokeWidth="3.5" strokeLinecap="round" />
-    <path d="M28 87L39 84" stroke="#FACC15" strokeWidth="3.5" strokeLinecap="round" />
-
-    {/* Book pages & hardcover */}
-    <g transform="rotate(-11 92 104)">
-      <rect x="48" y="60" width="84" height="94" rx="12" fill="#0F172A" fillOpacity="0.22" transform="translate(4 6)" />
-      <rect x="46" y="56" width="86" height="94" rx="12" fill="url(#bookCover)" />
-      <path d="M58 140H126C129 140 132 142.5 132 145.5C132 148.5 129 150 126 150H58C52 150 48 146 48 140V64C48 60 51 56 56 56H60V136C60 138.2 58 140 58 140Z" fill="#172554" />
-      <rect x="57" y="136" width="71" height="10" rx="4" fill="#F8FAFC" />
-      <rect x="57" y="139" width="69" height="4" rx="2" fill="#E2E8F0" />
-      {/* Minimal emblem lines on book cover */}
-      <rect x="68" y="82" width="46" height="5" rx="2.5" fill="#93C5FD" fillOpacity="0.9" />
-      <rect x="74" y="94" width="34" height="4" rx="2" fill="#E0F2FE" fillOpacity="0.75" />
-      <circle cx="91" cy="115" r="7" fill="#38BDF8" fillOpacity="0.85" />
-    </g>
-
-    {/* Graduation Cap sitting atop */}
-    <g transform="rotate(6 92 50)">
-      <path d="M64 49V62C64 67.5 76.5 72 92 72C107.5 72 120 67.5 120 62V49H64Z" fill="#1E293B" />
-      <path d="M36 44L92 22L148 44L92 66L36 44Z" fill="url(#capTop)" stroke="#64748B" strokeWidth="1.5" />
-      <circle cx="92" cy="44" r="4" fill="#FACC15" />
-      <path d="M92 44L132 52V78" stroke="#FACC15" strokeWidth="3" strokeLinecap="round" />
-      <path d="M128 78H136L138 92H126L128 78Z" fill="#FBBF24" />
-    </g>
-  </svg>
-);
-
-const SkylineWaveBackdrop: React.FC<{ isDark: boolean }> = ({ isDark }) => (
-  <div
-    aria-hidden="true"
-    className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-32 sm:h-36 overflow-hidden rounded-b-3xl"
-  >
-    <svg
-      viewBox="0 0 800 180"
-      preserveAspectRatio="none"
-      className="w-full h-full"
-    >
-      <defs>
-        <linearGradient id="waveFront" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor={isDark ? '#2563EB' : '#38BDF8'} stopOpacity={isDark ? '0.68' : '0.26'} />
-          <stop offset="50%" stopColor={isDark ? '#7C3AED' : '#8B5CF6'} stopOpacity={isDark ? '0.52' : '0.22'} />
-          <stop offset="100%" stopColor={isDark ? '#38BDF8' : '#0284C7'} stopOpacity={isDark ? '0.58' : '0.24'} />
-        </linearGradient>
-        <linearGradient id="waveBack" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#38BDF8" stopOpacity={isDark ? '0.22' : '0.14'} />
-          <stop offset="100%" stopColor="#A855F7" stopOpacity={isDark ? '0.26' : '0.14'} />
-        </linearGradient>
-      </defs>
-
-      {/* Subtle architectural skyline silhouette on the trailing side */}
-      <g fill={isDark ? '#60A5FA' : '#6366F1'} fillOpacity={isDark ? '0.12' : '0.09'}>
-        <rect x="492" y="96" width="22" height="84" rx="2" />
-        <rect x="520" y="76" width="28" height="104" rx="2" />
-        <polygon points="534,54 544,76 524,76" />
-        <rect x="556" y="108" width="24" height="72" rx="2" />
-        {/* Ferris Wheel */}
-        <circle cx="624" cy="108" r="30" fill="none" stroke={isDark ? '#60A5FA' : '#6366F1'} strokeOpacity={isDark ? '0.16' : '0.12'} strokeWidth="4" />
-        <circle cx="624" cy="108" r="6" />
-        <path d="M604 142L624 108L644 142" fill="none" stroke={isDark ? '#60A5FA' : '#6366F1'} strokeOpacity={isDark ? '0.16' : '0.12'} strokeWidth="4" />
-        {/* Clock Tower */}
-        <rect x="688" y="64" width="26" height="116" rx="2" />
-        <polygon points="701,32 714,64 688,64" />
-        <circle cx="701" cy="82" r="7" fill={isDark ? '#0B1226' : '#F8FAFC'} fillOpacity="0.65" />
-        <rect x="724" y="102" width="32" height="78" rx="2" />
-      </g>
-
-      {/* Layered flowing waves */}
-      <path
-        d="M0 116 C 140 82, 260 156, 420 132 C 570 108, 670 86, 800 118 L 800 180 L 0 180 Z"
-        fill="url(#waveBack)"
-      />
-      <path
-        d="M0 138 C 120 102, 235 162, 395 148 C 540 135, 655 106, 800 134 L 800 180 L 0 180 Z"
-        fill="url(#waveFront)"
-      />
-    </svg>
-  </div>
-);
 
 const GoogleMark: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
@@ -160,6 +55,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const isDark = theme === 'dark';
 
+  const phoneDisplay = '01099897764';
+  const whatsappDisplay = '01062007749';
+
   const handlePickFromGallery = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -182,221 +80,255 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8FAFC] dark:bg-[#090F22] text-slate-900 dark:text-slate-100 flex flex-col">
-      {/* Clean 3-zone Top Bar */}
-      <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <img
-            src={appIconUrl || ASSET_IMAGES.appIcon}
-            alt={t(lang, 'brandName')}
-            referrerPolicy="no-referrer"
-            className="w-10 h-10 rounded-lg object-contain drop-shadow-sm shrink-0"
-          />
-          <span className="text-base sm:text-xl font-bold tracking-tight text-sky-700 dark:text-sky-400 truncate">
-            {t(lang, 'brandName')}
-          </span>
-        </div>
+    <div className="relative min-h-screen w-full max-w-full overflow-hidden bg-gradient-to-br from-[#F4F7FE] via-[#EAF0FA] to-[#E3ECFA] dark:from-[#090F22] dark:via-[#0D152E] dark:to-[#0A1128] text-slate-900 dark:text-slate-100 flex flex-col">
+      {/* Sculpted Soft-UI Ambient Shapes (Matching Reference Edge Curves) */}
+      <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 overflow-hidden">
+        {/* Top-left large sculpted ring */}
+        <div className="absolute -top-24 -left-24 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-br from-white/80 via-[#DBE7FF]/60 to-[#93B4FF]/35 dark:from-sky-500/15 dark:via-indigo-500/10 dark:to-transparent border border-white/80 dark:border-sky-400/20 shadow-[inset_-12px_-12px_30px_rgba(99,141,255,0.18),16px_16px_40px_rgba(148,163,184,0.2)] dark:shadow-none" />
+        {/* Mid-right sculpted glowing disc */}
+        <div className="absolute top-[26%] -right-14 w-36 h-36 sm:w-52 sm:h-52 rounded-full bg-gradient-to-bl from-[#E8F0FF] via-[#BFD5FF]/70 to-[#8CB2FF]/50 dark:from-sky-500/20 dark:to-indigo-600/10 border border-white/80 dark:border-sky-400/15 shadow-[-10px_12px_28px_rgba(132,163,224,0.28)] dark:shadow-none" />
+        {/* Bottom-right soft curved arc */}
+        <div className="absolute -bottom-24 -right-16 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tl from-[#C8DAFF]/65 via-[#E9F0FF]/80 to-white/70 dark:from-indigo-600/20 dark:via-sky-500/10 dark:to-transparent border border-white/80 dark:border-indigo-400/15 shadow-[-14px_-12px_36px_rgba(148,163,184,0.22)] dark:shadow-none" />
+        {/* Bottom-left soft accent curve */}
+        <div className="hidden sm:block absolute -bottom-28 -left-20 w-64 h-64 rounded-full bg-gradient-to-tr from-[#C2D6FF]/45 to-white/40 dark:from-sky-600/10 dark:to-transparent border border-white/60 dark:border-slate-700/20" />
+      </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+      {/* Clean Top Controls Bar */}
+      <header className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-4">
+        <span className="text-sm sm:text-base font-bold tracking-tight text-slate-800 dark:text-slate-100 whitespace-nowrap truncate">
+          {t(lang, 'brandName')}
+        </span>
+
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onToggleLang}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="min-h-[44px] px-3.5 py-2 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-white/90 dark:border-slate-700/70 shadow-[4px_6px_14px_rgba(148,163,184,0.2),-4px_-4px_12px_rgba(255,255,255,0.85)] dark:shadow-lg text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 flex items-center gap-2 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            <Globe className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <Globe className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
             <span>{lang === 'ar' ? 'English' : 'العربية'}</span>
           </button>
+
           <button
             type="button"
             onClick={onToggleTheme}
-            className="min-h-[44px] min-w-[44px] rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             aria-label={t(lang, 'themeLabel')}
+            className="min-h-[44px] min-w-[44px] rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-white/90 dark:border-slate-700/70 shadow-[6px_8px_18px_rgba(148,163,184,0.25),-4px_-4px_12px_rgba(255,255,255,0.9)] dark:shadow-lg text-slate-800 dark:text-amber-300 hover:scale-[1.03] active:scale-[0.98] flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            {isDark ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-violet-600" />}
+            {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5 text-slate-900" />}
           </button>
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pb-8 pt-2">
-        <div className="w-full max-w-xl lg:max-w-5xl space-y-5">
-          {/* Primary Atmospheric Login Showcase Card */}
-          <section className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-white via-[#F9FBFF] to-[#EFF6FF] dark:from-[#121C38] dark:via-[#0D152C] dark:to-[#0A1022] border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 pb-20 sm:pb-24 shadow-xl shadow-slate-200/50 dark:shadow-black/40">
-            {/* Ambient radial glow accents */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -end-16 w-72 h-72 rounded-full bg-violet-500/15 dark:bg-violet-600/25 blur-3xl"
+      {/* Main Centered Soft-UI Login Showcase */}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-4 sm:py-8">
+        <div className="w-full max-w-md lg:max-w-lg mx-auto flex flex-col items-center text-center space-y-6">
+          {/* Centerpiece Squircle App Icon Pedestal */}
+          <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-[32px] bg-gradient-to-br from-white via-[#F6F9FF] to-[#E6EEFB] dark:from-[#162140] dark:via-[#111B36] dark:to-[#0C142B] border border-white/95 dark:border-slate-700/60 p-3.5 shadow-[14px_16px_34px_rgba(148,163,184,0.34),-12px_-12px_28px_rgba(255,255,255,0.95)] dark:shadow-[14px_16px_34px_rgba(2,6,23,0.7),-8px_-8px_22px_rgba(30,41,59,0.28)] flex items-center justify-center">
+            <img
+              src={appIconUrl || ASSET_IMAGES.appIcon}
+              alt={t(lang, 'brandName')}
+              referrerPolicy="no-referrer"
+              className="w-full h-full rounded-[22px] object-contain drop-shadow-sm"
             />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-8 -start-16 w-64 h-64 rounded-full bg-sky-400/15 dark:bg-sky-500/15 blur-3xl"
-            />
+          </div>
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-              {/* Start Column: Hero Greeting + Book/Cap Visual + Core Highlights */}
-              <div className="lg:col-span-7 space-y-6">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <p className="text-sm sm:text-base font-bold text-sky-600 dark:text-sky-400">
-                      {lang === 'ar' ? 'أهلاً بعودتك!' : 'Welcome Back!'}
-                    </p>
-                    <div className="w-10 h-0.5 rounded-full bg-violet-500 dark:bg-violet-400" />
+          {/* Centered Display Headline & Spaced Subtitle */}
+          <div className="space-y-2 max-w-md">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+              {lang === 'ar' ? 'أهلاً بعودتك' : 'Welcome Back'}
+            </h1>
+            <p className="text-xs sm:text-sm font-medium tracking-[0.14em] text-slate-500 dark:text-slate-400">
+              {lang === 'ar'
+                ? 'سجّل الدخول للمتابعة في Ms nardeen Academy'
+                : 'Sign in to continue to Ms nardeen Academy'}
+            </p>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
+              {t(lang, 'welcomeHeroSubtitle')}
+            </p>
+          </div>
 
-                    <h1 className="text-2xl sm:text-4xl font-bold leading-tight tracking-tight text-slate-900 dark:text-white pt-1">
-                      {lang === 'ar' ? (
-                        <>
-                          <span className="text-sky-600 dark:text-sky-400">سجّل الدخول</span>{' '}
-                          <span>إلى</span>{' '}
-                          <span className="block mt-1">
-                            Ms nardeen{' '}
-                            <span className="text-violet-600 dark:text-violet-400">Academy</span>
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-sky-600 dark:text-sky-400">Sign In</span>{' '}
-                          <span>to</span>{' '}
-                          <span className="block mt-1">
-                            Ms nardeen{' '}
-                            <span className="text-violet-600 dark:text-violet-400">Academy</span>
-                          </span>
-                        </>
-                      )}
-                    </h1>
-
-                    <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-lg pt-1">
-                      {t(lang, 'welcomeHeroSubtitle')}
-                    </p>
+          {/* Sleek Soft-UI Form & Action Stack */}
+          <div className="w-full space-y-3.5">
+            {/* Row 1: Optional Student Gallery Photo Picker (Soft-UI Input Field Style) */}
+            <div className="w-full min-h-[60px] rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-white/90 dark:border-slate-700/70 shadow-[6px_8px_20px_rgba(148,163,184,0.2),-5px_-5px_14px_rgba(255,255,255,0.88)] dark:shadow-[6px_8px_20px_rgba(2,6,23,0.5)] px-4 py-2.5 flex items-center justify-between gap-3 text-start">
+              <div className="flex items-center gap-3 min-w-0">
+                {pendingPhotoURL ? (
+                  <img
+                    src={pendingPhotoURL}
+                    alt={lang === 'ar' ? 'صورتك المختارة' : 'Selected avatar'}
+                    className="w-10 h-10 rounded-xl object-cover border border-blue-400/70 shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-xl bg-[#EAF1FF] dark:bg-sky-950/60 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <ImagePlus className="w-5 h-5" />
                   </div>
-
-                  <AcademyBookCapGraphic className="w-28 h-28 sm:w-36 sm:h-36 lg:w-40 lg:h-40 shrink-0 -mt-2 -me-2" />
-                </div>
-
-                {/* Academy Features Strip (Preserved Basic Highlights) */}
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                  <div className="rounded-2xl bg-white/80 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-700/70 px-3 py-3 flex flex-col sm:flex-row sm:items-center gap-2">
-                    <PlayCircle className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" />
-                    <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
-                      {lang === 'ar' ? 'دروس مصورة' : 'Video Lessons'}
-                    </span>
-                  </div>
-                  <div className="rounded-2xl bg-white/80 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-700/70 px-3 py-3 flex flex-col sm:flex-row sm:items-center gap-2">
-                    <Trophy className="w-5 h-5 text-violet-600 dark:text-violet-400 shrink-0" />
-                    <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
-                      {lang === 'ar' ? 'منصة المتصدرين' : 'Leaderboard'}
-                    </span>
-                  </div>
-                  <div className="rounded-2xl bg-white/80 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-700/70 px-3 py-3 flex flex-col sm:flex-row sm:items-center gap-2">
-                    <Award className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
-                      {lang === 'ar' ? 'متجر مكافآت' : 'Rewards Store'}
-                    </span>
-                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                    {lang === 'ar' ? 'صورتك الشخصية للتسجيل' : 'Profile Photo (Optional)'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {pendingPhotoURL
+                      ? lang === 'ar'
+                        ? 'تم إرفاق صورتك بنجاح'
+                        : 'Gallery photo ready'
+                      : lang === 'ar'
+                      ? 'اختياري: أرفق صورة من جهازك'
+                      : 'Optional: pick from gallery'}
+                  </p>
                 </div>
               </div>
 
-              {/* End Column: Student Photo Picker + Primary Gradient Google Sign-In CTA */}
-              <div className="lg:col-span-5 space-y-4">
-                {/* Student Gallery Photo Picker styled cleanly like the sleek input row */}
-                <div className="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 px-4 py-3.5 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    {pendingPhotoURL ? (
-                      <img
-                        src={pendingPhotoURL}
-                        alt="Selected student avatar"
-                        className="w-11 h-11 rounded-xl object-cover border border-sky-400/70 shrink-0"
-                      />
-                    ) : (
-                      <div className="w-11 h-11 rounded-xl bg-sky-50 dark:bg-sky-950/70 border border-sky-200/70 dark:border-sky-800/70 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                        <ImagePlus className="w-5 h-5" />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                        {lang === 'ar' ? 'صورتك الشخصية للتسجيل' : 'Profile Photo (Optional)'}
-                      </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                        {pendingPhotoURL
-                          ? lang === 'ar'
-                            ? 'تم إرفاق صورتك بنجاح'
-                            : 'Your gallery photo is ready'
-                          : lang === 'ar'
-                          ? 'اختياري: أرفق صورتك من معرض جهازك'
-                          : 'Pick a photo from your gallery'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <label className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-400 text-xs font-bold text-sky-700 dark:text-sky-300 cursor-pointer flex items-center gap-1.5 whitespace-nowrap transition-colors">
-                      <span>
-                        {photoBusy
-                          ? t(lang, 'loadingText')
-                          : pendingPhotoURL
-                          ? lang === 'ar'
-                            ? 'تغيير'
-                            : 'Change'
-                          : lang === 'ar'
-                          ? 'اختر صورة'
-                          : 'Pick Photo'}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handlePickFromGallery}
-                        className="hidden"
-                      />
-                    </label>
-                    {pendingPhotoURL && (
-                      <button
-                        type="button"
-                        onClick={() => onSelectPendingPhoto('')}
-                        className="min-h-[40px] min-w-[40px] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center transition-colors"
-                        aria-label={t(lang, 'deleteLabel')}
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {(error || photoError) && (
-                  <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 px-4 py-3 text-sm text-rose-700 dark:text-rose-200 whitespace-pre-line select-text break-words">
-                    {photoError || error}
-                  </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <label className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#EEF3FE] dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 border border-blue-200/70 dark:border-slate-700 text-xs font-bold text-blue-700 dark:text-sky-300 cursor-pointer flex items-center whitespace-nowrap transition-colors">
+                  <span>
+                    {photoBusy
+                      ? t(lang, 'loadingText')
+                      : pendingPhotoURL
+                      ? lang === 'ar'
+                        ? 'تغيير'
+                        : 'Change'
+                      : lang === 'ar'
+                      ? 'اختر صورة'
+                      : 'Choose'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePickFromGallery}
+                    className="hidden"
+                  />
+                </label>
+                {pendingPhotoURL && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectPendingPhoto('')}
+                    className="min-h-[38px] min-w-[38px] rounded-xl bg-white/90 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center transition-colors"
+                    aria-label={t(lang, 'deleteLabel')}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 )}
-
-                {/* Primary Cyan-to-Blue Gradient Sign-In CTA */}
-                <button
-                  type="button"
-                  onClick={onSignIn}
-                  disabled={loading || photoBusy}
-                  className="w-full min-h-[54px] px-6 py-3.5 rounded-full bg-gradient-to-r from-sky-400 via-sky-500 to-blue-600 hover:from-sky-500 hover:to-blue-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-sky-500/25 flex items-center justify-center gap-3 transition-all disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0D152C]"
-                >
-                  <GoogleMark className="w-5 h-5 shrink-0" />
-                  <span>{loading ? t(lang, 'signingIn') : t(lang, 'signInWithGoogle')}</span>
-                  {lang === 'ar' ? (
-                    <ChevronLeft className="w-5 h-5 shrink-0 opacity-90" />
-                  ) : (
-                    <ChevronRight className="w-5 h-5 shrink-0 opacity-90" />
-                  )}
-                </button>
-
-                <div className="flex items-center gap-3 pt-1">
-                  <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 text-center">
-                    {lang === 'ar'
-                      ? 'دخول آمن لحسابات الطلاب والمعلمة عبر Google'
-                      : 'Secure Google Sign-In for Students & Teachers'}
-                  </p>
-                  <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-                </div>
               </div>
             </div>
 
-            <SkylineWaveBackdrop isDark={isDark} />
-          </section>
+            {/* Row 2: Core Academy Highlights (Sleek 3-Column Soft Strip) */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-2xl bg-white/70 dark:bg-slate-900/65 backdrop-blur-md border border-white/85 dark:border-slate-700/60 shadow-[4px_6px_16px_rgba(148,163,184,0.16),-3px_-3px_10px_rgba(255,255,255,0.8)] dark:shadow-md px-2.5 py-3 flex flex-col items-center justify-center gap-1.5">
+                <PlayCircle className="w-5 h-5 text-blue-600 dark:text-sky-400" />
+                <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 leading-tight">
+                  {lang === 'ar' ? 'دروس مصورة' : 'Video Lessons'}
+                </span>
+              </div>
+              <div className="rounded-2xl bg-white/70 dark:bg-slate-900/65 backdrop-blur-md border border-white/85 dark:border-slate-700/60 shadow-[4px_6px_16px_rgba(148,163,184,0.16),-3px_-3px_10px_rgba(255,255,255,0.8)] dark:shadow-md px-2.5 py-3 flex flex-col items-center justify-center gap-1.5">
+                <Trophy className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 leading-tight">
+                  {lang === 'ar' ? 'المتصدرين' : 'Leaderboard'}
+                </span>
+              </div>
+              <div className="rounded-2xl bg-white/70 dark:bg-slate-900/65 backdrop-blur-md border border-white/85 dark:border-slate-700/60 shadow-[4px_6px_16px_rgba(148,163,184,0.16),-3px_-3px_10px_rgba(255,255,255,0.8)] dark:shadow-md px-2.5 py-3 flex flex-col items-center justify-center gap-1.5">
+                <Award className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 leading-tight">
+                  {lang === 'ar' ? 'المكافآت' : 'Rewards'}
+                </span>
+              </div>
+            </div>
 
-          <ContactSupportSection lang={lang} compact />
+            {(error || photoError) && (
+              <div className="rounded-2xl bg-rose-50/95 dark:bg-rose-950/75 border border-rose-200 dark:border-rose-800 px-4 py-3 text-sm text-rose-700 dark:text-rose-200 whitespace-pre-line select-text break-words text-start">
+                {photoError || error}
+              </div>
+            )}
+
+            {/* Primary Vibrant Blue Pill Login CTA (Matching Reference Button) */}
+            <div className="pt-1.5">
+              <button
+                type="button"
+                onClick={onSignIn}
+                disabled={loading || photoBusy}
+                className="w-full min-h-[58px] px-4 py-2.5 rounded-full bg-gradient-to-r from-[#21B8FF] via-[#2563EB] to-[#3A4CE2] hover:from-[#17A7F2] hover:via-[#1D4ED8] hover:to-[#2F3FD1] active:scale-[0.99] text-white font-bold text-base shadow-[0_14px_30px_-6px_rgba(37,99,235,0.52)] border border-white/30 flex items-center justify-between gap-3 transition-all disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0D152E]"
+              >
+                <span className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                  <GoogleMark className="w-5 h-5" />
+                </span>
+
+                <span className="flex-1 text-center truncate">
+                  {loading ? t(lang, 'signingIn') : t(lang, 'signInWithGoogle')}
+                </span>
+
+                <span className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                  {lang === 'ar' ? (
+                    <ArrowLeft className="w-4 h-4" />
+                  ) : (
+                    <ArrowRight className="w-4 h-4" />
+                  )}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Hairline Divider & Soft-UI Contact Support Cards */}
+          <div className="w-full space-y-3.5 pt-1">
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-300/80 dark:bg-slate-700/80" />
+              <span className="text-[11px] font-semibold tracking-[0.16em] text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                {lang === 'ar' ? 'أو تواصل معنا مباشرة' : 'OR CONTACT SUPPORT'}
+              </span>
+              <div className="h-px flex-1 bg-slate-300/80 dark:bg-slate-700/80" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-start">
+              <a
+                href={`tel:${phoneDisplay}`}
+                className="min-h-[60px] rounded-2xl bg-white/80 dark:bg-slate-900/75 hover:bg-white dark:hover:bg-slate-900 backdrop-blur-md border border-white/95 dark:border-slate-700/70 shadow-[6px_8px_18px_rgba(148,163,184,0.22),-5px_-5px_14px_rgba(255,255,255,0.9)] dark:shadow-lg px-4 py-2.5 flex items-center gap-3 transition-all group"
+              >
+                <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                  <Phone className="w-4 h-4" />
+                </span>
+                <span className="min-w-0 flex flex-col">
+                  <span className="text-[11px] font-semibold text-blue-700 dark:text-sky-300">
+                    {lang === 'ar' ? 'اتصال هاتفي' : 'Phone Call'}
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="text-sm font-bold text-slate-900 dark:text-white tabular-nums tracking-wide"
+                  >
+                    {phoneDisplay}
+                  </span>
+                </span>
+              </a>
+
+              <a
+                href="https://wa.me/201062007749"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[60px] rounded-2xl bg-white/80 dark:bg-slate-900/75 hover:bg-white dark:hover:bg-slate-900 backdrop-blur-md border border-white/95 dark:border-slate-700/70 shadow-[6px_8px_18px_rgba(148,163,184,0.22),-5px_-5px_14px_rgba(255,255,255,0.9)] dark:shadow-lg px-4 py-2.5 flex items-center gap-3 transition-all group"
+              >
+                <span className="w-10 h-10 rounded-xl bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                  <WhatsAppIcon className="w-5 h-5" />
+                </span>
+                <span className="min-w-0 flex flex-col">
+                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    {lang === 'ar' ? 'واتساب' : 'WhatsApp'}
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="text-sm font-bold text-slate-900 dark:text-white tabular-nums tracking-wide"
+                  >
+                    {whatsappDisplay}
+                  </span>
+                </span>
+              </a>
+            </div>
+          </div>
+
+          {/* Bottom Spaced Footer Tagline (Matching Reference Footer Rhythm) */}
+          <p className="pt-2 text-[11px] font-semibold tracking-[0.18em] text-slate-500 dark:text-slate-400">
+            {lang === 'ar'
+              ? 'تعلّم · نافِس · اجمع المكافآت'
+              : 'LEARN · COMPETE · EARN REWARDS'}
+          </p>
         </div>
       </main>
     </div>
