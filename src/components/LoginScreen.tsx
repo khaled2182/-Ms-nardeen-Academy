@@ -1,21 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Award,
   Globe,
-  ImagePlus,
   Moon,
-  Phone,
   PlayCircle,
   Sun,
   Trophy,
-  X,
 } from 'lucide-react';
-import { ASSET_IMAGES, compressTransparentImageFile } from '../lib/gamification';
+import { ASSET_IMAGES } from '../lib/gamification';
 import { t } from '../lib/i18n';
 import { Language, ThemeMode } from '../types';
-import { WhatsAppIcon } from './SharedUI';
 
 interface LoginScreenProps {
   lang: Language;
@@ -23,8 +19,6 @@ interface LoginScreenProps {
   loading: boolean;
   error: string | null;
   appIconUrl?: string;
-  pendingPhotoURL: string;
-  onSelectPendingPhoto: (dataUrl: string) => void;
   onToggleLang: () => void;
   onToggleTheme: () => void;
   onSignIn: () => void;
@@ -45,39 +39,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   loading,
   error,
   appIconUrl,
-  pendingPhotoURL,
-  onSelectPendingPhoto,
   onToggleLang,
   onToggleTheme,
   onSignIn,
 }) => {
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [photoError, setPhotoError] = useState<string | null>(null);
   const isDark = theme === 'dark';
-
-  const phoneDisplay = '01099897764';
-  const whatsappDisplay = '01062007749';
-
-  const handlePickFromGallery = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setPhotoError(null);
-    setPhotoBusy(true);
-    try {
-      const compressed = await compressTransparentImageFile(file);
-      onSelectPendingPhoto(compressed);
-    } catch (err) {
-      setPhotoError(
-        err instanceof Error
-          ? err.message
-          : lang === 'ar'
-          ? 'تعذر قراءة الصورة المختارة'
-          : 'Failed to load selected image'
-      );
-    } finally {
-      setPhotoBusy(false);
-    }
-  };
 
   return (
     <div className="relative min-h-screen w-full max-w-full overflow-hidden bg-gradient-to-br from-[#F4F7FE] via-[#EAF0FA] to-[#E3ECFA] dark:from-[#090F22] dark:via-[#0D152E] dark:to-[#0A1128] text-slate-900 dark:text-slate-100 flex flex-col">
@@ -148,72 +114,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </p>
           </div>
 
-          {/* Sleek Soft-UI Form & Action Stack */}
-          <div className="w-full space-y-3.5">
-            {/* Row 1: Optional Student Gallery Photo Picker (Soft-UI Input Field Style) */}
-            <div className="w-full min-h-[60px] rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-white/90 dark:border-slate-700/70 shadow-[6px_8px_20px_rgba(148,163,184,0.2),-5px_-5px_14px_rgba(255,255,255,0.88)] dark:shadow-[6px_8px_20px_rgba(2,6,23,0.5)] px-4 py-2.5 flex items-center justify-between gap-3 text-start">
-              <div className="flex items-center gap-3 min-w-0">
-                {pendingPhotoURL ? (
-                  <img
-                    src={pendingPhotoURL}
-                    alt={lang === 'ar' ? 'صورتك المختارة' : 'Selected avatar'}
-                    className="w-10 h-10 rounded-xl object-cover border border-blue-400/70 shrink-0"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-xl bg-[#EAF1FF] dark:bg-sky-950/60 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                    <ImagePlus className="w-5 h-5" />
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                    {lang === 'ar' ? 'صورتك الشخصية للتسجيل' : 'Profile Photo (Optional)'}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                    {pendingPhotoURL
-                      ? lang === 'ar'
-                        ? 'تم إرفاق صورتك بنجاح'
-                        : 'Gallery photo ready'
-                      : lang === 'ar'
-                      ? 'اختياري: أرفق صورة من جهازك'
-                      : 'Optional: pick from gallery'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <label className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#EEF3FE] dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 border border-blue-200/70 dark:border-slate-700 text-xs font-bold text-blue-700 dark:text-sky-300 cursor-pointer flex items-center whitespace-nowrap transition-colors">
-                  <span>
-                    {photoBusy
-                      ? t(lang, 'loadingText')
-                      : pendingPhotoURL
-                      ? lang === 'ar'
-                        ? 'تغيير'
-                        : 'Change'
-                      : lang === 'ar'
-                      ? 'اختر صورة'
-                      : 'Choose'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePickFromGallery}
-                    className="hidden"
-                  />
-                </label>
-                {pendingPhotoURL && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectPendingPhoto('')}
-                    className="min-h-[38px] min-w-[38px] rounded-xl bg-white/90 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center transition-colors"
-                    aria-label={t(lang, 'deleteLabel')}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Row 2: Core Academy Highlights (Sleek 3-Column Soft Strip) */}
+          {/* Sleek Soft-UI Action Stack */}
+          <div className="w-full space-y-4">
+            {/* Core Academy Highlights (Sleek 3-Column Soft Strip) */}
             <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-2xl bg-white/70 dark:bg-slate-900/65 backdrop-blur-md border border-white/85 dark:border-slate-700/60 shadow-[4px_6px_16px_rgba(148,163,184,0.16),-3px_-3px_10px_rgba(255,255,255,0.8)] dark:shadow-md px-2.5 py-3 flex flex-col items-center justify-center gap-1.5">
                 <PlayCircle className="w-5 h-5 text-blue-600 dark:text-sky-400" />
@@ -235,9 +138,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </div>
             </div>
 
-            {(error || photoError) && (
+            {error && (
               <div className="rounded-2xl bg-rose-50/95 dark:bg-rose-950/75 border border-rose-200 dark:border-rose-800 px-4 py-3 text-sm text-rose-700 dark:text-rose-200 whitespace-pre-line select-text break-words text-start">
-                {photoError || error}
+                {error}
               </div>
             )}
 
@@ -246,7 +149,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <button
                 type="button"
                 onClick={onSignIn}
-                disabled={loading || photoBusy}
+                disabled={loading}
                 className="w-full min-h-[58px] px-4 py-2.5 rounded-full bg-gradient-to-r from-[#21B8FF] via-[#2563EB] to-[#3A4CE2] hover:from-[#17A7F2] hover:via-[#1D4ED8] hover:to-[#2F3FD1] active:scale-[0.99] text-white font-bold text-base shadow-[0_14px_30px_-6px_rgba(37,99,235,0.52)] border border-white/30 flex items-center justify-between gap-3 transition-all disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0D152E]"
               >
                 <span className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
@@ -265,61 +168,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   )}
                 </span>
               </button>
-            </div>
-          </div>
-
-          {/* Hairline Divider & Soft-UI Contact Support Cards */}
-          <div className="w-full space-y-3.5 pt-1">
-            <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-slate-300/80 dark:bg-slate-700/80" />
-              <span className="text-[11px] font-semibold tracking-[0.16em] text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
-                {lang === 'ar' ? 'أو تواصل معنا مباشرة' : 'OR CONTACT SUPPORT'}
-              </span>
-              <div className="h-px flex-1 bg-slate-300/80 dark:bg-slate-700/80" />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-start">
-              <a
-                href={`tel:${phoneDisplay}`}
-                className="min-h-[60px] rounded-2xl bg-white/80 dark:bg-slate-900/75 hover:bg-white dark:hover:bg-slate-900 backdrop-blur-md border border-white/95 dark:border-slate-700/70 shadow-[6px_8px_18px_rgba(148,163,184,0.22),-5px_-5px_14px_rgba(255,255,255,0.9)] dark:shadow-lg px-4 py-2.5 flex items-center gap-3 transition-all group"
-              >
-                <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                  <Phone className="w-4 h-4" />
-                </span>
-                <span className="min-w-0 flex flex-col">
-                  <span className="text-[11px] font-semibold text-blue-700 dark:text-sky-300">
-                    {lang === 'ar' ? 'اتصال هاتفي' : 'Phone Call'}
-                  </span>
-                  <span
-                    dir="ltr"
-                    className="text-sm font-bold text-slate-900 dark:text-white tabular-nums tracking-wide"
-                  >
-                    {phoneDisplay}
-                  </span>
-                </span>
-              </a>
-
-              <a
-                href="https://wa.me/201062007749"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[60px] rounded-2xl bg-white/80 dark:bg-slate-900/75 hover:bg-white dark:hover:bg-slate-900 backdrop-blur-md border border-white/95 dark:border-slate-700/70 shadow-[6px_8px_18px_rgba(148,163,184,0.22),-5px_-5px_14px_rgba(255,255,255,0.9)] dark:shadow-lg px-4 py-2.5 flex items-center gap-3 transition-all group"
-              >
-                <span className="w-10 h-10 rounded-xl bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                  <WhatsAppIcon className="w-5 h-5" />
-                </span>
-                <span className="min-w-0 flex flex-col">
-                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                    {lang === 'ar' ? 'واتساب' : 'WhatsApp'}
-                  </span>
-                  <span
-                    dir="ltr"
-                    className="text-sm font-bold text-slate-900 dark:text-white tabular-nums tracking-wide"
-                  >
-                    {whatsappDisplay}
-                  </span>
-                </span>
-              </a>
             </div>
           </div>
 

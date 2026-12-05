@@ -98,7 +98,6 @@ function AcademyApp() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
-  const [pendingPhotoURL, setPendingPhotoURL] = useState<string>('');
   const [customAppIconUrl, setCustomAppIconUrl] = useState<string>('');
 
   const [activeTab, setActiveTab] = useState<AppTab>('home');
@@ -710,8 +709,6 @@ function AcademyApp() {
         loading={authLoading}
         error={authError}
         appIconUrl={customAppIconUrl || ASSET_IMAGES.appIcon}
-        pendingPhotoURL={pendingPhotoURL}
-        onSelectPendingPhoto={setPendingPhotoURL}
         onToggleLang={() => setLang(lang === 'ar' ? 'en' : 'ar')}
         onToggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}
         onSignIn={handleGoogleSignIn}
@@ -724,10 +721,9 @@ function AcademyApp() {
       <StudentOnboardingScreen
         lang={lang}
         defaultName={user.displayName || ''}
-        defaultPhotoURL={pendingPhotoURL || user.photoURL || TRANSPARENT_AVATAR_PRESETS[0].url}
+        defaultPhotoURL={user.photoURL || TRANSPARENT_AVATAR_PRESETS[0].url}
         onComplete={async (displayName, photoURL, accessCode) => {
           await completeStudentRegistration(user, displayName, photoURL, accessCode);
-          setPendingPhotoURL('');
           setNeedsOnboarding(false);
           celebrateAchievement(false);
           showToast(
@@ -1249,7 +1245,6 @@ function AcademyApp() {
               onFactoryReset={async () => {
                 await resetAllAcademyDataAndAccounts();
                 setCustomAppIconUrl('');
-                setPendingPhotoURL('');
                 setSelectedLesson(null);
                 setSelectedTask(null);
                 setTeacherPreviewStudentMode(false);
